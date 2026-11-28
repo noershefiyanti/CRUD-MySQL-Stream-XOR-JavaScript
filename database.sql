@@ -1,0 +1,9 @@
+CREATE DATABASE IF NOT EXISTS stream_xor_crud;
+
+USE stream_xor_crud;
+
+CREATE TABLE IF NOT EXISTS contacts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    encrypted_data LONGTEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
