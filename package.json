@@ -1,0 +1,14 @@
+{
+  "name": "crud-stream-xor",
+  "version": "1.0.0",
+  "description": "Simulasi CRUD MySQL menggunakan Stream XOR",
+  "main": "data/server.js",
+  "scripts": {
+    "start": "node data/server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.12.0"
+  }
+}

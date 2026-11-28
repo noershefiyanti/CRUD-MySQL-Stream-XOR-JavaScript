@@ -1,0 +1,542 @@
+
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CRUD Stream XOR</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px 15px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2563eb;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 25px;
+        }
+
+        form {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+            width: 100%;
+        }
+
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .save-btn {
+            background: #2563eb;
+        }
+
+        .cancel-btn {
+            background: #64748b;
+        }
+
+        .edit-btn {
+            background: #f59e0b;
+        }
+
+        .delete-btn {
+            background: #dc2626;
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #eff6ff;
+        }
+
+        th:first-child,
+        td:first-child {
+            text-align: center;
+            width: 60px;
+        }
+
+        #message {
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        .security-info {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #166534;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px 8px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            th, td {
+                padding: 8px;
+                font-size: 13px;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>CRUD Stream XOR</h1>
+
+    <p class="subtitle">
+        Simulasi CRUD MySQL dengan Kriptografi Simetris
+    </p>
+
+    <!-- FORM INPUT DATA -->
+
+    <form id="contactForm">
+
+        <input
+            type="text"
+            id="name"
+            placeholder="Nama lengkap"
+            required
+        >
+
+        <input
+            type="email"
+            id="email"
+            placeholder="Email"
+            required
+        >
+
+        <input
+            type="text"
+            id="phone"
+            placeholder="Nomor telepon"
+            required
+        >
+
+        <button
+            type="submit"
+            class="save-btn"
+            id="submitBtn"
+        >
+            Simpan Data
+        </button>
+
+        <button
+            type="button"
+            class="cancel-btn"
+            id="cancelBtn"
+            hidden
+        >
+            Batal Edit
+        </button>
+
+    </form>
+
+
+    <!-- PESAN NOTIFIKASI -->
+
+    <div id="message" role="status"></div>
+
+
+    <!-- TABEL DATA KONTAK -->
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Nama</th>
+                    <th>Email</th>
+                    <th>Telepon</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody id="contactTable"></tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- INFORMASI ENKRIPSI -->
+
+    <div class="security-info">
+
+        Data kontak disimpan dalam bentuk ciphertext
+        menggunakan simulasi Stream XOR dan didekripsi
+        ketika ditampilkan kembali.
+
+    </div>
+
+</div>
+
+
+<script>
+
+    // MENGAMBIL ELEMEN HTML
+
+    const form = document.getElementById("contactForm");
+
+    const nameInput = document.getElementById("name");
+    const emailInput = document.getElementById("email");
+    const phoneInput = document.getElementById("phone");
+
+    const table = document.getElementById("contactTable");
+    const message = document.getElementById("message");
+
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    // ID ASLI DIGUNAKAN UNTUK EDIT DAN DELETE
+    // TIDAK DITAMPILKAN PADA TABEL
+
+    let editId = null;
+
+
+    // =====================================
+    // READ - MENAMPILKAN DATA
+    // =====================================
+
+    async function loadContacts() {
+
+        try {
+
+            const response = await fetch("/api/contacts");
+
+            if (!response.ok) {
+                throw new Error("Gagal membaca data");
+            }
+
+            const contacts = await response.json();
+
+            table.innerHTML = "";
+
+            // NOMOR OTOMATIS DIMULAI DARI 1
+
+            contacts.forEach((contact, index) => {
+
+                const tr = document.createElement("tr");
+
+                const noCell = document.createElement("td");
+                const nameCell = document.createElement("td");
+                const emailCell = document.createElement("td");
+                const phoneCell = document.createElement("td");
+                const actionCell = document.createElement("td");
+
+                // MENAMPILKAN NOMOR URUT
+                noCell.textContent = index + 1;
+
+                nameCell.textContent = contact.name;
+                emailCell.textContent = contact.email;
+                phoneCell.textContent = contact.phone;
+
+
+                // TOMBOL EDIT
+
+                const actions = document.createElement("div");
+                actions.className = "actions";
+
+                const editButton = document.createElement("button");
+
+                editButton.textContent = "Edit";
+                editButton.className = "edit-btn";
+
+                editButton.onclick = () => editContact(contact);
+
+
+                // TOMBOL DELETE
+
+                const deleteButton = document.createElement("button");
+
+                deleteButton.textContent = "Hapus";
+                deleteButton.className = "delete-btn";
+
+                deleteButton.onclick = () => deleteContact(contact.id);
+
+
+                // MEMASUKKAN TOMBOL KE KOLOM AKSI
+
+                actions.append(editButton, deleteButton);
+
+                actionCell.appendChild(actions);
+
+
+                // MEMASUKKAN DATA KE BARIS TABEL
+
+                tr.append(
+                    noCell,
+                    nameCell,
+                    emailCell,
+                    phoneCell,
+                    actionCell
+                );
+
+                table.appendChild(tr);
+
+            });
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+
+    }
+
+
+    // =====================================
+    // CREATE DAN UPDATE
+    // =====================================
+
+    form.addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+        const contact = {
+
+            name: nameInput.value.trim(),
+            email: emailInput.value.trim(),
+            phone: phoneInput.value.trim()
+
+        };
+
+        if (!contact.name || !contact.email || !contact.phone) {
+
+            showMessage("Semua field wajib diisi!", true);
+
+            return;
+
+        }
+
+        // JIKA EDIT ID ADA, MAKA UPDATE
+        // JIKA TIDAK ADA, MAKA CREATE
+
+        const url = editId
+            ? `/api/contacts/${editId}`
+            : "/api/contacts";
+
+        const method = editId ? "PUT" : "POST";
+
+
+        try {
+
+            const response = await fetch(url, {
+
+                method: method,
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(contact)
+
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(result.message);
+
+            }
+
+            showMessage(result.message);
+
+            resetForm();
+
+            await loadContacts();
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+
+    });
+
+
+    // =====================================
+    // EDIT - MENGUBAH DATA
+    // =====================================
+
+    function editContact(contact) {
+
+        // MENGGUNAKAN ID ASLI DATABASE
+
+        editId = contact.id;
+
+        nameInput.value = contact.name;
+        emailInput.value = contact.email;
+        phoneInput.value = contact.phone;
+
+        submitBtn.textContent = "Update Data";
+
+        cancelBtn.hidden = false;
+
+        nameInput.focus();
+
+    }
+
+
+    // =====================================
+    // BATAL EDIT
+    // =====================================
+
+    cancelBtn.addEventListener("click", resetForm);
+
+    function resetForm() {
+
+        form.reset();
+
+        editId = null;
+
+        submitBtn.textContent = "Simpan Data";
+
+        cancelBtn.hidden = true;
+
+    }
+
+
+    // =====================================
+    // DELETE - MENGHAPUS DATA
+    // =====================================
+
+    async function deleteContact(id) {
+
+        if (!confirm("Yakin ingin menghapus data ini?")) {
+
+            return;
+
+        }
+
+        try {
+
+            const response = await fetch(
+                `/api/contacts/${id}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(result.message);
+
+            }
+
+            showMessage(result.message);
+
+            await loadContacts();
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+
+    }
+
+
+    // =====================================
+    // MENAMPILKAN PESAN
+    // =====================================
+
+    function showMessage(text, isError = false) {
+
+        message.textContent = text;
+
+        message.style.color = isError
+            ? "#dc2626"
+            : "#16a34a";
+
+    }
+
+
+    // =====================================
+    // MEMUAT DATA SAAT APLIKASI DIBUKA
+    // =====================================
+
+    loadContacts();
+
+</script>
+
+</body>
+
+</html>
